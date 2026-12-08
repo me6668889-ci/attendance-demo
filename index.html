@@ -1,0 +1,783 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>نظام الحضور والانصراف</title>
+<style>
+:root{
+  --ink:#0E2233; --ink-2:#33475A; --muted:#6B7B8A; --line:#E4E9EE;
+  --bg:#F4F6F8; --card:#FFFFFF;
+  --teal:#0F8B7E; --teal-d:#0B6E63; --teal-soft:#E4F3F0;
+  --amber:#D99121; --amber-soft:#FBF0DC;
+  --red:#C8453F; --red-soft:#FAE7E6;
+  --blue:#2F5D9B; --blue-soft:#E8EFF9;
+  --shadow:0 1px 2px rgba(14,34,51,.05), 0 8px 24px -12px rgba(14,34,51,.18);
+  --radius:16px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+  font-family:"IBM Plex Sans Arabic","Noto Kufi Arabic","Segoe UI",Tahoma,Arial,sans-serif;
+  background:var(--bg); color:var(--ink); -webkit-font-smoothing:antialiased;
+  font-size:15px; line-height:1.6;
+}
+button{font-family:inherit; cursor:pointer; border:0; background:none; color:inherit}
+input,select{font-family:inherit; font-size:14px; color:inherit}
+svg{display:block}
+.hidden{display:none !important}
+
+/* ============ LOGIN ============ */
+#login{
+  position:fixed; inset:0; display:grid; grid-template-columns:1fr 1fr;
+  background:var(--ink);
+}
+.login-art{
+  position:relative; overflow:hidden;
+  background:radial-gradient(120% 120% at 80% 10%, #1B3A54 0%, #0E2233 55%, #081420 100%);
+  padding:56px; display:flex; flex-direction:column; justify-content:space-between; color:#fff;
+}
+.login-art .grid-lines{position:absolute; inset:0; opacity:.18;
+  background-image:linear-gradient(#9FD8D0 1px, transparent 1px),linear-gradient(90deg,#9FD8D0 1px, transparent 1px);
+  background-size:64px 64px; mask-image:radial-gradient(70% 70% at 60% 40%, #000 20%, transparent 100%);
+}
+.brand-row{display:flex; align-items:center; gap:14px; position:relative}
+.brand-mark{width:46px;height:46px;border-radius:13px;background:var(--teal);display:grid;place-items:center;box-shadow:0 8px 24px -8px rgba(15,139,126,.9)}
+.brand-mark svg{width:26px;height:26px}
+.brand-name{font-size:20px;font-weight:600;letter-spacing:.2px}
+.brand-sub{font-size:12.5px;color:#A9BECD}
+.login-art h1{position:relative; font-size:40px; line-height:1.35; font-weight:600; max-width:15ch}
+.login-art h1 span{color:#7FD6C9}
+.login-art p{position:relative; color:#A9BECD; font-size:15px; max-width:44ch; margin-top:16px}
+.art-facts{position:relative; display:flex; gap:12px; flex-wrap:wrap}
+.art-fact{border:1px solid rgba(255,255,255,.14); border-radius:12px; padding:12px 16px; background:rgba(255,255,255,.04)}
+.art-fact b{display:block; font-size:19px; font-weight:600; color:#fff}
+.art-fact span{font-size:12px; color:#9FB4C4}
+.login-panel{display:grid; place-items:center; background:#FBFCFD; padding:40px}
+.login-card{width:100%; max-width:392px}
+.login-card .eyebrow{font-size:12px; font-weight:600; letter-spacing:.14em; color:var(--teal); text-transform:uppercase}
+.login-card h2{font-size:26px; font-weight:600; margin:10px 0 6px}
+.login-card .lead{color:var(--muted); font-size:14px; margin-bottom:28px}
+.field{margin-bottom:16px}
+.field label{display:block; font-size:13px; font-weight:600; margin-bottom:7px; color:var(--ink-2)}
+.field .wrap{position:relative}
+.field input{width:100%; height:46px; border:1px solid var(--line); border-radius:10px; padding:0 14px; background:#fff; transition:.15s}
+.field input:focus{outline:none; border-color:var(--teal); box-shadow:0 0 0 3px var(--teal-soft)}
+.field .wrap svg{position:absolute; inset-inline-start:14px; top:14px; width:18px;height:18px; stroke:var(--muted)}
+.field input{padding-inline-start:42px}
+.btn-primary{width:100%; height:46px; border-radius:10px; background:var(--teal); color:#fff; font-weight:600; font-size:15px; transition:.15s; box-shadow:0 10px 20px -12px rgba(15,139,126,.9)}
+.btn-primary:hover{background:var(--teal-d)}
+.hint{margin-top:18px; font-size:12.5px; color:var(--muted); background:#F1F4F7; border:1px dashed #D7DFE6; border-radius:10px; padding:10px 12px; text-align:center}
+.hint b{color:var(--ink-2)}
+
+/* ============ APP SHELL ============ */
+#app{display:grid; grid-template-columns:262px 1fr; min-height:100vh}
+.sidebar{background:var(--ink); color:#fff; padding:22px 16px; display:flex; flex-direction:column; gap:8px; position:sticky; top:0; height:100vh}
+.sidebar .brand-row{padding:4px 8px 18px}
+.sidebar .brand-name{font-size:17px}
+.nav-label{font-size:11px; letter-spacing:.12em; color:#7E93A4; padding:8px 12px 6px; font-weight:600}
+.nav-item{display:flex; align-items:center; gap:12px; padding:11px 12px; border-radius:10px; color:#C6D3DD; font-size:14px; font-weight:500; transition:.15s}
+.nav-item svg{width:19px;height:19px; stroke:currentColor; fill:none; stroke-width:1.7}
+.nav-item:hover{background:rgba(255,255,255,.06); color:#fff}
+.nav-item.active{background:var(--teal); color:#fff; box-shadow:0 8px 18px -12px rgba(15,139,126,.95)}
+.sidebar .spacer{flex:1}
+.teacher-card{border:1px solid rgba(255,255,255,.1); border-radius:12px; padding:12px; display:flex; align-items:center; gap:10px; background:rgba(255,255,255,.04)}
+.avatar{width:36px;height:36px;border-radius:10px;background:#1E3B52; display:grid; place-items:center; font-weight:600; font-size:13px; color:#8FE0D3}
+.teacher-card b{display:block; font-size:13px; font-weight:600}
+.teacher-card span{font-size:11.5px; color:#93A9BA}
+
+.main{display:flex; flex-direction:column; min-width:0}
+.topbar{height:74px; display:flex; align-items:center; justify-content:space-between; padding:0 30px; background:#fff; border-bottom:1px solid var(--line); position:sticky; top:0; z-index:5}
+.topbar h2{font-size:19px; font-weight:600}
+.topbar .sub{font-size:12.5px; color:var(--muted); margin-top:1px}
+.top-tools{display:flex; align-items:center; gap:10px}
+.chip{display:flex; align-items:center; gap:8px; height:36px; padding:0 13px; border:1px solid var(--line); border-radius:9px; background:#fff; font-size:13px; color:var(--ink-2); font-weight:500}
+.chip svg{width:16px;height:16px;stroke:var(--muted); fill:none; stroke-width:1.8}
+.chip.live{background:var(--teal-soft); border-color:#CFE9E4; color:var(--teal-d)}
+.chip.live svg{stroke:var(--teal-d)}
+.pulse{width:7px;height:7px;border-radius:50%;background:var(--teal); box-shadow:0 0 0 0 rgba(15,139,126,.5); animation:pulse 2s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(15,139,126,.45)}70%{box-shadow:0 0 0 7px rgba(15,139,126,0)}100%{box-shadow:0 0 0 0 rgba(15,139,126,0)}}
+.content{padding:26px 30px 40px; display:flex; flex-direction:column; gap:20px}
+
+/* ============ CARDS / KPI ============ */
+.kpis{display:grid; grid-template-columns:repeat(4,1fr); gap:16px}
+.kpi{background:var(--card); border:1px solid var(--line); border-radius:var(--radius); padding:18px; box-shadow:var(--shadow); display:flex; gap:14px; align-items:flex-start}
+.kpi .icon{width:42px;height:42px;border-radius:11px;display:grid;place-items:center;flex:0 0 auto}
+.kpi .icon svg{width:21px;height:21px;stroke-width:1.8;fill:none}
+.kpi .label{font-size:12.5px; color:var(--muted); font-weight:500}
+.kpi .value{font-size:29px; font-weight:600; line-height:1.15; letter-spacing:-.5px; margin-top:2px}
+.kpi .note{font-size:11.5px; color:var(--muted); margin-top:3px}
+.i-teal{background:var(--teal-soft)} .i-teal svg{stroke:var(--teal-d)}
+.i-blue{background:var(--blue-soft)} .i-blue svg{stroke:var(--blue)}
+.i-amber{background:var(--amber-soft)} .i-amber svg{stroke:var(--amber)}
+.i-red{background:var(--red-soft)} .i-red svg{stroke:var(--red)}
+
+.panel{background:var(--card); border:1px solid var(--line); border-radius:var(--radius); box-shadow:var(--shadow); overflow:hidden}
+.panel-head{display:flex; align-items:center; justify-content:space-between; padding:16px 20px; border-bottom:1px solid var(--line)}
+.panel-head h3{font-size:15px; font-weight:600}
+.panel-head .meta{font-size:12px; color:var(--muted)}
+.panel-body{padding:18px 20px}
+.grid-2{display:grid; grid-template-columns:1.55fr 1fr; gap:16px; align-items:stretch}
+
+/* chart */
+.chart{display:flex; align-items:flex-end; gap:18px; height:196px; padding:8px 4px 0}
+.bar-wrap{flex:1; display:flex; flex-direction:column; align-items:center; gap:8px; height:100%; justify-content:flex-end}
+.bar{width:100%; max-width:44px; border-radius:8px 8px 3px 3px; background:linear-gradient(180deg,#2AA79A,#0F8B7E); position:relative; transition:.3s}
+.bar.dim{background:#E7EDF1}
+.bar span{position:absolute; top:-22px; inset-inline:0; text-align:center; font-size:11.5px; font-weight:600; color:var(--ink-2)}
+.bar-wrap .day{font-size:11.5px; color:var(--muted)}
+.legend{display:flex; gap:16px; font-size:12px; color:var(--muted); margin-top:14px}
+.legend i{display:inline-block; width:9px;height:9px;border-radius:3px; margin-inline-end:6px}
+
+/* donut */
+.donut-box{display:flex; align-items:center; justify-content:center; gap:26px; padding:6px 4px; height:100%}
+.donut-center{font-size:26px; font-weight:600; letter-spacing:-.5px}
+.donut-sub{font-size:11.5px; color:var(--muted)}
+.donut-legend{display:grid; gap:11px; width:100%; max-width:205px}
+.dl-row{display:flex; align-items:center; gap:9px; font-size:12.5px; color:var(--ink-2)}
+.dl-row b{margin-inline-start:auto; font-weight:600}
+.dot{width:9px;height:9px;border-radius:3px}
+
+/* tables */
+table{width:100%; border-collapse:collapse; font-size:13.5px}
+table.compact td{padding:9px 14px}
+table.compact th{padding:9px 14px}
+thead th{text-align:right; font-size:11.5px; font-weight:600; color:var(--muted); letter-spacing:.02em; padding:11px 14px; background:#F8FAFB; border-bottom:1px solid var(--line); white-space:nowrap}
+tbody td{padding:12px 14px; border-bottom:1px solid #EEF2F5; color:var(--ink-2); white-space:nowrap}
+tbody tr:last-child td{border-bottom:0}
+tbody tr:hover{background:#FAFCFC}
+td.name{color:var(--ink); font-weight:500}
+.mono{font-variant-numeric:tabular-nums; letter-spacing:.02em}
+.pill{display:inline-flex; align-items:center; gap:6px; height:24px; padding:0 9px; border-radius:7px; font-size:11.5px; font-weight:600}
+.p-green{background:var(--teal-soft); color:var(--teal-d)}
+.p-amber{background:var(--amber-soft); color:#A96C10}
+.p-red{background:var(--red-soft); color:var(--red)}
+.p-grey{background:#EFF3F6; color:var(--muted)}
+.progress{width:120px; height:6px; border-radius:4px; background:#EDF1F4; overflow:hidden; display:inline-block; vertical-align:middle}
+.progress i{display:block; height:100%; border-radius:4px; background:var(--teal)}
+.progress.low i{background:var(--amber)}
+.progress.bad i{background:var(--red)}
+.avatar-sm{width:28px;height:28px;border-radius:8px;background:#EDF2F6; display:inline-grid; place-items:center; font-size:11px; font-weight:600; color:var(--ink-2); margin-inline-end:9px; vertical-align:middle}
+
+/* students view */
+.toolbar{display:flex; align-items:center; gap:10px; flex-wrap:wrap}
+.search{position:relative}
+.search input{height:38px; width:280px; border:1px solid var(--line); border-radius:9px; padding:0 38px 0 12px; background:#fff}
+.search input:focus{outline:none; border-color:var(--teal); box-shadow:0 0 0 3px var(--teal-soft)}
+.search svg{position:absolute; inset-inline-start:12px; top:11px; width:16px;height:16px; stroke:var(--muted); fill:none; stroke-width:1.8}
+.btn{height:38px; padding:0 16px; border-radius:9px; font-size:13px; font-weight:600; display:inline-flex; align-items:center; gap:8px; transition:.15s; border:1px solid transparent}
+.btn svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.8}
+.btn-primary-sm{background:var(--teal); color:#fff}
+.btn-primary-sm:hover{background:var(--teal-d)}
+.btn-ghost{background:#fff; border-color:var(--line); color:var(--ink-2)}
+.btn-ghost:hover{border-color:#CBD5DD; background:#FAFBFC}
+
+/* attendance */
+.att-grid{display:grid; grid-template-columns:1fr 340px; gap:16px; align-items:start}
+.students-grid{display:grid; grid-template-columns:repeat(3,1fr); gap:12px}
+.scard{border:1px solid var(--line); border-radius:12px; padding:13px; background:#fff; transition:.15s}
+.scard:hover{border-color:#CFE0DD; box-shadow:0 6px 18px -14px rgba(14,34,51,.5)}
+.scard .top{display:flex; align-items:center; gap:9px}
+.scard .nm{font-size:13.5px; font-weight:600; color:var(--ink); line-height:1.35}
+.scard .cd{font-size:11px; color:var(--muted)}
+.scard .acts{display:flex; gap:7px; margin-top:11px}
+.act{flex:1; height:32px; border-radius:8px; font-size:12px; font-weight:600; border:1px solid var(--line); background:#fff; color:var(--ink-2)}
+.act.in{border-color:#BFE3DC; color:var(--teal-d); background:var(--teal-soft)}
+.act.out{border-color:#E7D3B0; color:#A96C10; background:var(--amber-soft)}
+.act.done{background:#F2F5F7; color:#93A1AE; border-color:#E7ECF0; cursor:default}
+.clock-big{font-size:34px; font-weight:600; letter-spacing:-1px; font-variant-numeric:tabular-nums}
+.log-item{display:flex; align-items:center; gap:10px; padding:10px 0; border-bottom:1px solid #EFF3F6; font-size:12.5px}
+.log-item:last-child{border-bottom:0}
+.log-item .t{margin-inline-start:auto; color:var(--muted); font-variant-numeric:tabular-nums; font-size:12px}
+.toast{position:fixed; inset-block-end:24px; inset-inline-start:24px; background:var(--ink); color:#fff; padding:12px 18px; border-radius:10px; font-size:13.5px; box-shadow:0 20px 40px -20px rgba(0,0,0,.6); opacity:0; transform:translateY(10px); transition:.25s; z-index:50}
+.toast.show{opacity:1; transform:translateY(0)}
+.summary-row{display:grid; grid-template-columns:repeat(4,1fr); gap:14px}
+.mini{background:#fff; border:1px solid var(--line); border-radius:12px; padding:14px 16px}
+.mini .l{font-size:11.5px; color:var(--muted)}
+.mini .v{font-size:20px; font-weight:600; margin-top:2px}
+</style>
+</head>
+<body>
+
+<!-- ================= LOGIN ================= -->
+<section id="login">
+  <div class="login-art">
+    <div class="grid-lines"></div>
+    <div class="brand-row">
+      <div class="brand-mark">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="4.5" width="18" height="16" rx="3"/><path d="M8 3v3M16 3v3M3 9.5h18"/><path d="M8.5 14.5l2.2 2.2 4.3-4.4"/>
+        </svg>
+      </div>
+      <div>
+        <div class="brand-name">حضور</div>
+        <div class="brand-sub">نظام تسجيل الحضور والانصراف</div>
+      </div>
+    </div>
+    <div>
+      <h1>حضور الطلاب<br><span>في دقيقة واحدة</span></h1>
+      <p>منصة ويب تسجّل حضور الطالب وانصرافه بالتاريخ والوقت، وتحسب نسبة الحضور لكل طالب تلقائيًا، من أي جهاز على الشبكة.</p>
+    </div>
+    <div class="art-facts">
+      <div class="art-fact"><b>20</b><span>طالب في الشعبة</span></div>
+      <div class="art-fact"><b>ثانية</b><span>لتسجيل طالب</span></div>
+      <div class="art-fact"><b>تلقائي</b><span>حساب النسبة</span></div>
+    </div>
+  </div>
+  <div class="login-panel">
+    <form class="login-card" onsubmit="doLogin(event)">
+      <div class="eyebrow">لوحة المعلم</div>
+      <h2>تسجيل الدخول</h2>
+      <div class="lead">ادخل بيانات حسابك للوصول إلى كشف الحضور.</div>
+      <div class="field">
+        <label for="u">اسم المستخدم</label>
+        <div class="wrap">
+          <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8" r="3.4"/><path d="M4.5 20c0-3.6 3.4-6 7.5-6s7.5 2.4 7.5 6"/></svg>
+          <input id="u" value="admin" autocomplete="username">
+        </div>
+      </div>
+      <div class="field">
+        <label for="p">كلمة المرور</label>
+        <div class="wrap">
+          <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round"><rect x="4" y="10" width="16" height="10" rx="2.5"/><path d="M8 10V7.5a4 4 0 018 0V10"/></svg>
+          <input id="p" type="password" value="1234" autocomplete="current-password">
+        </div>
+      </div>
+      <button class="btn-primary" type="submit">دخول إلى النظام</button>
+      <div class="hint">حساب تجريبي للعرض: <b>admin</b> / <b>1234</b></div>
+    </form>
+  </div>
+</section>
+
+<!-- ================= APP ================= -->
+<section id="app" class="hidden">
+  <aside class="sidebar">
+    <div class="brand-row brand-row">
+      <div style="display:flex;align-items:center;gap:11px">
+        <div class="brand-mark" style="width:38px;height:38px;border-radius:11px">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" style="width:22px;height:22px">
+            <rect x="3" y="4.5" width="18" height="16" rx="3"/><path d="M8 3v3M16 3v3M3 9.5h18"/><path d="M8.5 14.5l2.2 2.2 4.3-4.4"/>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-name">حضور</div>
+          <div class="brand-sub">الحضور والانصراف</div>
+        </div>
+      </div>
+    </div>
+    <div class="nav-label">القائمة</div>
+    <a class="nav-item" data-view="dashboard">
+      <svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></svg>
+      لوحة التحكم
+    </a>
+    <a class="nav-item" data-view="attendance">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>
+      تسجيل الحضور
+    </a>
+    <a class="nav-item" data-view="students">
+      <svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 19c0-3.2 2.7-5.4 6-5.4s6 2.2 6 5.4"/><path d="M16.5 5.2a3.2 3.2 0 010 6"/><path d="M18 13.8c2 .7 3.2 2.4 3.2 4.6"/></svg>
+      الطلاب
+    </a>
+    <a class="nav-item" data-view="reports">
+      <svg viewBox="0 0 24 24"><path d="M4.5 19.5V10M9.8 19.5V5.5M15.2 19.5v-6M20.5 19.5v-9"/></svg>
+      التقارير
+    </a>
+    <div class="spacer"></div>
+    <a class="nav-item" onclick="logout()">
+      <svg viewBox="0 0 24 24"><path d="M14 4.5H7.5A2.5 2.5 0 005 7v10a2.5 2.5 0 002.5 2.5H14"/><path d="M17 8.5l3.5 3.5L17 15.5"/><path d="M20 12h-9"/></svg>
+      تسجيل الخروج
+    </a>
+    <div class="teacher-card">
+      <div class="avatar">م.أ</div>
+      <div>
+        <b>م. أحمد سامي</b>
+        <span>مسؤول الحضور</span>
+      </div>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <div>
+        <h2 id="page-title">لوحة التحكم</h2>
+        <div class="sub" id="page-sub">ملخص حضور اليوم</div>
+      </div>
+      <div class="top-tools">
+        <div class="chip"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M8 3v3M16 3v3M3.5 10h17"/></svg><span id="today-date">—</span></div>
+        <div class="chip live"><span class="pulse"></span><span class="mono" id="clock">—</span></div>
+      </div>
+    </header>
+
+    <div class="content" id="content"></div>
+  </div>
+</section>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ============================================================
+   ساعة النظام (يمكن تثبيتها للعرض عبر ?now=2026-12-08T09:12)
+   ============================================================ */
+const QS = new URLSearchParams(location.search);
+const NOW_OVERRIDE = QS.get("now") ? new Date(QS.get("now")) : null;
+function now(){ return NOW_OVERRIDE ? new Date(NOW_OVERRIDE) : new Date(); }
+
+/* ============================================================
+   البيانات
+   ============================================================ */
+const NAMES = [
+  ["2024001","أحمد محمود عبد العال","1"],
+  ["2024002","محمد سيد حسن","1"],
+  ["2024003","عمر خالد إبراهيم","1"],
+  ["2024004","يوسف طارق فؤاد","1"],
+  ["2024005","مصطفى أشرف سليم","1"],
+  ["2024006","كريم عادل رشاد","1"],
+  ["2024007","علي حسام الدين","1"],
+  ["2024008","حسين وليد صابر","1"],
+  ["2024009","إبراهيم أيمن زكي","1"],
+  ["2024010","زياد هشام منير","1"],
+  ["2024011","نور الدين سامي","2"],
+  ["2024012","عبد الرحمن فتحي","2"],
+  ["2024013","طه مصطفى شعبان","2"],
+  ["2024014","أدهم شريف نجيب","2"],
+  ["2024015","سيف الدين عمرو","2"],
+  ["2024016","مروان أيمن لطفي","2"],
+  ["2024017","رامي إسلام رفعت","2"],
+  ["2024018","خالد سامح عاطف","2"],
+  ["2024019","بلال أشرف عبد الله","2"],
+  ["2024020","حمزة محمد رضا","2"]
+];
+const STUDENTS = NAMES.map((r,i)=>({id:i+1, code:r[0], name:r[1], section:r[2]}));
+
+/* مولّد أرقام ثابت عشان البيانات تبقى نفسها في كل مرة */
+function rng(seed){ return function(){ seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+
+function pad(n){ return String(n).padStart(2,"0"); }
+function iso(d){ return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate()); }
+function hm(min){ return pad(Math.floor(min/60))+":"+pad(min%60); }
+
+/* آخر 12 يوم دراسة (الجمعة والسبت أجازة) */
+function sessions(count){
+  const out=[]; const d=now(); d.setHours(0,0,0,0);
+  while(out.length<count){
+    const wd=d.getDay();
+    if(wd!==5 && wd!==6) out.push(new Date(d));
+    d.setDate(d.getDate()-1);
+  }
+  return out.reverse();
+}
+const SESSIONS = sessions(12);
+
+const DB = { records:{}, students:STUDENTS.slice() };
+
+/* معدل حضور ثابت لكل طالب، عشان الأرقام تبقى واقعية وثابتة في كل مرة */
+const RATES = [0.92,0.83,0.75,0.92,0.67,0.83,1.00,0.75,0.92,0.58,0.83,0.92,0.75,0.67,0.83,0.92,0.58,0.75,0.92,0.83];
+/* حضور اليوم: 15 طالب سجلوا، منهم 2 متأخرين، و5 لم يسجلوا */
+const TODAY_IN = {1:"08:49",2:"08:52",3:"08:57",5:"09:04",6:"08:44",7:"08:51",8:"08:58",9:"08:47",
+                  11:"08:55",12:"09:06",13:"08:50",15:"08:53",17:"08:59",18:"08:48",20:"08:56"};
+
+function seed(){
+  const r = rng(20261208);
+  const today = iso(now());
+  SESSIONS.forEach((d)=>{
+    const day = iso(d);
+    DB.records[day] = {};
+    if(day === today){
+      Object.entries(TODAY_IN).forEach(([id,t])=>{
+        const parts = t.split(":");
+        const mins = Number(parts[0])*60 + Number(parts[1]);
+        DB.records[day][id] = { in:t, out:null, late: mins > 9*60 };
+      });
+      return;
+    }
+    DB.students.forEach((s,idx)=>{
+      if(r() >= RATES[idx]) return;
+      const inMin = 8*60 + 45 + Math.floor(r()*22);
+      const outMin = 11*60 + 50 + Math.floor(r()*18);
+      DB.records[day][s.id] = { in: hm(inMin), out: hm(outMin), late: inMin > 9*60 };
+    });
+  });
+}
+seed();
+
+const todayKey = () => iso(now());
+
+/* ============================================================
+   أدوات مساعدة
+   ============================================================ */
+const $ = s => document.querySelector(s);
+const initials = n => n.trim().split(/\s+/).slice(0,2).map(w=>w[0]).join("");
+const AR_DAYS = ["الأحد","الاثنين","الثلاثاء","الأربعاء","الخميس","الجمعة","السبت"];
+const AR_MONTHS = ["يناير","فبراير","مارس","أبريل","مايو","يونيو","يوليو","أغسطس","سبتمبر","أكتوبر","نوفمبر","ديسمبر"];
+function dateLabel(d){ return AR_DAYS[d.getDay()]+"، "+d.getDate()+" "+AR_MONTHS[d.getMonth()]+" "+d.getFullYear(); }
+function shortDay(d){ return ["أحد","اثنين","ثلاثاء","أربعاء","خميس","جمعة","سبت"][d.getDay()]; }
+
+function statsFor(dayKey){
+  const rec = DB.records[dayKey] || {};
+  const present = DB.students.filter(s=>rec[s.id]);
+  const late = present.filter(s=>rec[s.id].late).length;
+  return { total: DB.students.length, present: present.length, absent: DB.students.length-present.length, late };
+}
+function studentStats(id){
+  let p=0, a=0, late=0;
+  SESSIONS.forEach(d=>{
+    const day=iso(d), rec=DB.records[day]||{};
+    if(rec[id]){ p++; if(rec[id].late) late++; } else a++;
+  });
+  return { present:p, absent:a, late, pct: Math.round(p/SESSIONS.length*100) };
+}
+function toast(msg){
+  const t=$("#toast"); t.textContent=msg; t.classList.add("show");
+  clearTimeout(t._t); t._t=setTimeout(()=>t.classList.remove("show"),2200);
+}
+
+/* ============================================================
+   التنقل
+   ============================================================ */
+const TITLES = {
+  dashboard:["لوحة التحكم","ملخص حضور اليوم وآخر أسبوع"],
+  attendance:["تسجيل الحضور","تسجيل دخول وخروج الطلاب"],
+  students:["الطلاب","قائمة الطلاب المسجلين في النظام"],
+  reports:["التقارير","نسبة الحضور لكل طالب خلال الفترة"]
+};
+let current = "dashboard";
+
+function go(view){
+  current = view;
+  document.querySelectorAll(".nav-item[data-view]").forEach(a=>a.classList.toggle("active", a.dataset.view===view));
+  $("#page-title").textContent = TITLES[view][0];
+  $("#page-sub").textContent = TITLES[view][1];
+  render();
+}
+document.querySelectorAll(".nav-item[data-view]").forEach(a=>a.onclick=()=>go(a.dataset.view));
+
+/* ============================================================
+   الشاشات
+   ============================================================ */
+function render(){
+  if(current==="dashboard") renderDashboard();
+  if(current==="attendance") renderAttendance();
+  if(current==="students") renderStudents();
+  if(current==="reports") renderReports();
+}
+
+function kpi(icon, cls, label, value, note){
+  return `<div class="kpi">
+    <div class="icon ${cls}">${icon}</div>
+    <div>
+      <div class="label">${label}</div>
+      <div class="value">${value}</div>
+      <div class="note">${note}</div>
+    </div>
+  </div>`;
+}
+const ICONS = {
+  users:'<svg viewBox="0 0 24 24" stroke="currentColor" stroke-linecap="round"><circle cx="9" cy="8" r="3.2"/><path d="M3 19c0-3.2 2.7-5.4 6-5.4s6 2.2 6 5.4"/><path d="M16.5 5.2a3.2 3.2 0 010 6"/><path d="M18 13.8c2 .7 3.2 2.4 3.2 4.6"/></svg>',
+  check:'<svg viewBox="0 0 24 24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M8.3 12.2l2.5 2.5 4.9-5"/></svg>',
+  x:'<svg viewBox="0 0 24 24" stroke="currentColor" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M9.2 9.2l5.6 5.6M14.8 9.2l-5.6 5.6"/></svg>',
+  clock:'<svg viewBox="0 0 24 24" stroke="currentColor" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>'
+};
+
+function renderDashboard(){
+  const day = todayKey();
+  const st = statsFor(day);
+  const pct = Math.round(st.present/st.total*100);
+  const last7 = SESSIONS.slice(-7);
+  const maxP = st.total;
+
+  const bars = last7.map(d=>{
+    const s = statsFor(iso(d));
+    const h = Math.max(6, Math.round(s.present/maxP*100));
+    const isToday = iso(d)===day;
+    return `<div class="bar-wrap">
+      <div class="bar ${isToday?"":"dim"}" style="height:${h}%"><span>${s.present}</span></div>
+      <div class="day">${shortDay(d)}</div>
+    </div>`;
+  }).join("");
+
+  const recent = Object.entries(DB.records[day]||{}).slice(-5).reverse().map(([id,r])=>{
+    const s = DB.students.find(x=>x.id==id);
+    return `<tr>
+      <td class="name"><span class="avatar-sm">${initials(s.name)}</span>${s.name}</td>
+      <td class="mono">${r.in}</td>
+      <td>${r.out ? '<span class="pill p-amber">انصراف</span>' : '<span class="pill p-green">حضور</span>'}</td>
+      <td class="mono">${r.out || "—"}</td>
+    </tr>`;
+  }).join("");
+
+  const circumference = 2*Math.PI*54;
+  const dash = circumference*pct/100;
+
+  $("#content").innerHTML = `
+    <div class="kpis">
+      ${kpi(ICONS.users,"i-blue","إجمالي الطلاب", st.total, "مسجلون في النظام")}
+      ${kpi(ICONS.check,"i-teal","الحاضرون اليوم", st.present, "تم تسجيل حضورهم")}
+      ${kpi(ICONS.x,"i-red","الغائبون اليوم", st.absent, "لم يُسجَّل حضورهم")}
+      ${kpi(ICONS.clock,"i-amber","نسبة الحضور", pct+"%", st.late+" طالب تأخر عن الموعد")}
+    </div>
+
+    <div class="grid-2">
+      <div class="panel">
+        <div class="panel-head"><h3>الحضور خلال آخر 7 أيام دراسية</h3><span class="meta">عدد الطلاب الحاضرين من ${st.total}</span></div>
+        <div class="panel-body">
+          <div class="chart">${bars}</div>
+          <div class="legend"><span><i style="background:#0F8B7E"></i>اليوم الحالي</span><span><i style="background:#E7EDF1"></i>أيام سابقة</span></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head"><h3>حضور اليوم</h3><span class="meta">${dateLabel(now())}</span></div>
+        <div class="panel-body donut-box" style="height:calc(100% - 53px)">
+          <svg width="150" height="150" viewBox="0 0 140 140">
+            <circle cx="70" cy="70" r="54" fill="none" stroke="#EDF1F4" stroke-width="13"/>
+            <circle cx="70" cy="70" r="54" fill="none" stroke="#0F8B7E" stroke-width="13" stroke-linecap="round"
+              stroke-dasharray="${dash} ${circumference}" transform="rotate(-90 70 70)"/>
+            <text x="70" y="66" text-anchor="middle" font-size="26" font-weight="600" fill="#0E2233" font-family="IBM Plex Sans Arabic">${pct}%</text>
+            <text x="70" y="86" text-anchor="middle" font-size="10.5" fill="#6B7B8A" font-family="IBM Plex Sans Arabic">نسبة الحضور</text>
+          </svg>
+          <div class="donut-legend">
+            <div class="dl-row"><span class="dot" style="background:#0F8B7E"></span>حاضر في الموعد<b>${st.present - st.late}</b></div>
+            <div class="dl-row"><span class="dot" style="background:#D99121"></span>متأخر<b>${st.late}</b></div>
+            <div class="dl-row"><span class="dot" style="background:#E2E8ED"></span>غائب<b>${st.absent}</b></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head"><h3>آخر عمليات التسجيل</h3><span class="meta">اليوم</span></div>
+      <table>
+        <thead><tr><th>الطالب</th><th>وقت الحضور</th><th>الحالة</th><th>وقت الانصراف</th></tr></thead>
+        <tbody>${recent || '<tr><td colspan="4" style="color:#6B7B8A">لا توجد عمليات تسجيل اليوم بعد.</td></tr>'}</tbody>
+      </table>
+    </div>`;
+}
+
+function renderAttendance(){
+  const day = todayKey();
+  const rec = DB.records[day] || {};
+  const cards = DB.students.map(s=>{
+    const r = rec[s.id];
+    return `<div class="scard">
+      <div class="top">
+        <div class="avatar-sm" style="margin:0">${initials(s.name)}</div>
+        <div>
+          <div class="nm">${s.name}</div>
+          <div class="cd mono">${s.code}</div>
+        </div>
+      </div>
+      <div class="acts">
+        ${r ? `<button class="act done" disabled>حضر ${r.in}</button>
+               ${r.out ? `<button class="act done" disabled>انصرف ${r.out}</button>`
+                       : `<button class="act out" onclick="checkOut(${s.id})">تسجيل انصراف</button>`}`
+            : `<button class="act in" onclick="checkIn(${s.id})">تسجيل حضور</button>
+               <button class="act" disabled style="opacity:.5">انصراف</button>`}
+      </div>
+    </div>`;
+  }).join("");
+
+  const log = Object.entries(rec).slice(-8).reverse().map(([id,r])=>{
+    const s = DB.students.find(x=>x.id==id);
+    return `<div class="log-item">
+      <span class="pill ${r.out?'p-amber':'p-green'}">${r.out?'انصراف':'حضور'}</span>
+      <span>${s.name}</span>
+      <span class="t mono">${r.out || r.in}</span>
+    </div>`;
+  }).join("");
+
+  const st = statsFor(day);
+  $("#content").innerHTML = `
+    <div class="att-grid">
+      <div class="panel">
+        <div class="panel-head">
+          <h3>الطلاب</h3>
+          <div class="toolbar">
+            <div class="search">
+              <svg viewBox="0 0 24 24" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></svg>
+              <input id="q" placeholder="ابحث بالاسم أو كود الطالب" oninput="filterCards(this.value)">
+            </div>
+          </div>
+        </div>
+        <div class="panel-body"><div class="students-grid" id="cards">${cards}</div></div>
+      </div>
+
+      <div style="display:flex;flex-direction:column;gap:16px">
+        <div class="panel">
+          <div class="panel-head"><h3>الوقت الآن</h3><span class="meta">${dateLabel(now())}</span></div>
+          <div class="panel-body" style="text-align:center">
+            <div class="clock-big mono" id="clock2">${now().toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"})}</div>
+            <div style="display:flex;gap:10px;justify-content:center;margin-top:14px">
+              <span class="pill p-green">حاضر ${st.present}</span>
+              <span class="pill p-red">غائب ${st.absent}</span>
+            </div>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><h3>سجل اليوم</h3><span class="meta">${st.present} عملية</span></div>
+          <div class="panel-body">${log || '<div style="color:#6B7B8A;font-size:13px">لا يوجد سجل بعد.</div>'}</div>
+        </div>
+      </div>
+    </div>`;
+}
+
+function filterCards(q){
+  q = q.trim();
+  document.querySelectorAll("#cards .scard").forEach((el,i)=>{
+    el.style.display = !q || DB.students[i].name.includes(q) || DB.students[i].code.includes(q) ? "" : "none";
+  });
+}
+
+function checkIn(id){
+  const day = todayKey();
+  DB.records[day] = DB.records[day] || {};
+  const t = now();
+  DB.records[day][id] = { in: hm(t.getHours()*60+t.getMinutes()), out:null, late: t.getHours()*60+t.getMinutes()>9*60 };
+  const s = DB.students.find(x=>x.id===id);
+  toast("تم تسجيل حضور "+s.name);
+  render();
+}
+function checkOut(id){
+  const day = todayKey();
+  const t = now();
+  DB.records[day][id].out = hm(t.getHours()*60+t.getMinutes());
+  const s = DB.students.find(x=>x.id===id);
+  toast("تم تسجيل انصراف "+s.name);
+  render();
+}
+
+function renderStudents(){
+  const day = todayKey();
+  const rec = DB.records[day] || {};
+  const rows = DB.students.map((s,i)=>{
+    const r = rec[s.id];
+    const stt = r ? '<span class="pill p-green">حاضر</span>' : '<span class="pill p-grey">لم يسجل</span>';
+    return `<tr>
+      <td class="mono" style="color:#6B7B8A">${String(i+1).padStart(2,"0")}</td>
+      <td class="name"><span class="avatar-sm">${initials(s.name)}</span>${s.name}</td>
+      <td class="mono">${s.code}</td>
+      <td>شعبة ${s.section}</td>
+      <td>${stt}</td>
+      <td class="mono">${r ? r.in : "—"}</td>
+    </tr>`;
+  }).join("");
+
+  $("#content").innerHTML = `
+    <div class="panel">
+      <div class="panel-head">
+        <h3>الطلاب المسجلون</h3>
+        <div class="toolbar">
+          <div class="search">
+            <svg viewBox="0 0 24 24" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></svg>
+            <input placeholder="بحث بالاسم أو الكود">
+          </div>
+          <button class="btn btn-primary-sm" onclick="toast('نموذج إضافة طالب جاهز للتوسعة')">
+            <svg viewBox="0 0 24 24" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+            إضافة طالب
+          </button>
+        </div>
+      </div>
+      <table class="compact">
+        <thead><tr><th>#</th><th>اسم الطالب</th><th>كود الطالب</th><th>الشعبة</th><th>حالة اليوم</th><th>وقت الحضور</th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
+    </div>
+    <div class="summary-row">
+      <div class="mini"><div class="l">إجمالي الطلاب</div><div class="v">${DB.students.length}</div></div>
+      <div class="mini"><div class="l">الشعبة 1</div><div class="v">${DB.students.filter(s=>s.section==="1").length}</div></div>
+      <div class="mini"><div class="l">الشعبة 2</div><div class="v">${DB.students.filter(s=>s.section==="2").length}</div></div>
+      <div class="mini"><div class="l">حضروا اليوم</div><div class="v">${statsFor(day).present}</div></div>
+    </div>`;
+}
+
+function renderReports(){
+  const rows = DB.students.map((s,i)=>{
+    const st = studentStats(s.id);
+    const cls = st.pct>=85 ? "" : st.pct>=70 ? "low" : "bad";
+    const pill = st.pct>=85 ? '<span class="pill p-green">منتظم</span>' : st.pct>=70 ? '<span class="pill p-amber">متعثر</span>' : '<span class="pill p-red">إنذار</span>';
+    return `<tr>
+      <td class="name"><span class="avatar-sm">${initials(s.name)}</span>${s.name}</td>
+      <td class="mono">${s.code}</td>
+      <td class="mono">${st.present}</td>
+      <td class="mono">${st.absent}</td>
+      <td class="mono">${st.late}</td>
+      <td><span class="progress ${cls}"><i style="width:${st.pct}%"></i></span>
+          <span class="mono" style="margin-inline-start:8px;font-weight:600">${st.pct}%</span></td>
+      <td>${pill}</td>
+    </tr>`;
+  }).join("");
+
+  const all = DB.students.map(s=>studentStats(s.id));
+  const avg = Math.round(all.reduce((a,b)=>a+b.pct,0)/all.length);
+  const best = DB.students[all.indexOf(all.reduce((a,b)=>b.pct>a.pct?b:a))];
+  const worst = DB.students[all.indexOf(all.reduce((a,b)=>b.pct<a.pct?b:a))];
+
+  $("#content").innerHTML = `
+    <div class="summary-row">
+      <div class="mini"><div class="l">عدد أيام التسجيل</div><div class="v">${SESSIONS.length}</div></div>
+      <div class="mini"><div class="l">متوسط نسبة الحضور</div><div class="v">${avg}%</div></div>
+      <div class="mini"><div class="l">الأعلى حضورًا</div><div class="v" style="font-size:15px">${best.name}</div></div>
+      <div class="mini"><div class="l">الأقل حضورًا</div><div class="v" style="font-size:15px">${worst.name}</div></div>
+    </div>
+    <div class="panel">
+      <div class="panel-head">
+        <h3>تقرير الحضور التفصيلي</h3>
+        <div class="toolbar">
+          <span class="meta">آخر ${SESSIONS.length} يوم دراسي</span>
+          <button class="btn btn-ghost" onclick="exportCSV()">
+            <svg viewBox="0 0 24 24" stroke-linecap="round"><path d="M12 4v11"/><path d="M7.5 10.5L12 15l4.5-4.5"/><path d="M5 19.5h14"/></svg>
+            تصدير CSV
+          </button>
+        </div>
+      </div>
+      <table class="compact">
+        <thead><tr><th>اسم الطالب</th><th>الكود</th><th>أيام حضور</th><th>أيام غياب</th><th>مرات تأخر</th><th>نسبة الحضور</th><th>التقدير</th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
+    </div>`;
+}
+
+function exportCSV(){
+  const head = "اسم الطالب,الكود,أيام حضور,أيام غياب,نسبة الحضور\n";
+  const body = DB.students.map(s=>{const st=studentStats(s.id);return `${s.name},${s.code},${st.present},${st.absent},${st.pct}%`;}).join("\n");
+  const blob = new Blob(["\ufeff"+head+body],{type:"text/csv;charset=utf-8"});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = "attendance-report.csv"; a.click();
+  toast("تم تصدير التقرير");
+}
+
+/* ============================================================
+   الدخول والخروج
+   ============================================================ */
+function doLogin(e){
+  e.preventDefault();
+  $("#login").classList.add("hidden");
+  $("#app").classList.remove("hidden");
+  go("dashboard");
+}
+function logout(){
+  $("#app").classList.add("hidden");
+  $("#login").classList.remove("hidden");
+}
+
+/* الساعة والتاريخ */
+function tick(){
+  const d = now();
+  const c = d.toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"});
+  const el1 = $("#clock"); if(el1) el1.textContent = c;
+  const el2 = $("#clock2"); if(el2) el2.textContent = c;
+  const el3 = $("#today-date"); if(el3) el3.textContent = dateLabel(d);
+}
+setInterval(tick,1000); tick();
+
+/* وضع العرض المباشر: ?view=dashboard|students|attendance|reports|login */
+(function boot(){
+  const v = new URLSearchParams(location.search).get("view");
+  if(v && v!=="login"){
+    $("#login").classList.add("hidden");
+    $("#app").classList.remove("hidden");
+    go(v);
+  }
+})();
+</script>
+</body>
+</html>
